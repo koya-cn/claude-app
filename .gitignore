@@ -1,2 +1,9 @@
 __pycache__/
 *.py[cod]
+
+# クロスレビューの作業フォルダ（結論は docs/work/ に残す）
+.cross-review/
+
+# herdr-app check が mod のフォルダに書き出す型定義（Herdr.app が生成する）
+herdr-mod/claude-resume/**/gpui-kit.d.ts
+herdr-mod/claude-resume/jsconfig.json
