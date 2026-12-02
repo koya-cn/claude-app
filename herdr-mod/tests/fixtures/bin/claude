@@ -1,0 +1,23 @@
+#!/bin/sh
+# テスト用の偽の claude。本物を呼ばずに、渡された引数と標準入力の流れ方を確かめるために使う。
+#   FAKE_CLAUDE_ARGS_FILE  設定されていれば、引数を 1 行ずつこのファイルに書く（上書き）
+#   FAKE_CLAUDE_EXIT       設定されていれば、stderr に "fake failure" を出してこの終了コードで終わる
+#   FAKE_CLAUDE_SLEEP      設定されていれば、応答の前にこの秒数だけ待つ（timeout の確認用）
+# 通常は標準入力を "FAKE-CLAUDE:" を前置してそのまま標準出力に返す。
+if [ -n "$FAKE_CLAUDE_ARGS_FILE" ]; then
+  : > "$FAKE_CLAUDE_ARGS_FILE"
+  for a in "$@"; do
+    printf '%s\n' "$a" >> "$FAKE_CLAUDE_ARGS_FILE"
+  done
+fi
+if [ -n "$FAKE_CLAUDE_SLEEP" ]; then
+  sleep "$FAKE_CLAUDE_SLEEP"
+fi
+if [ -n "$FAKE_CLAUDE_EXIT" ]; then
+  # 書き手側が SIGPIPE で落ちないよう、標準入力は読み切ってから失敗する
+  cat > /dev/null
+  echo "fake failure" >&2
+  exit "$FAKE_CLAUDE_EXIT"
+fi
+printf 'FAKE-CLAUDE:'
+cat

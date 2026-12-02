@@ -1,0 +1,8 @@
+{
+  "name": "herdr-mod-claude-resume",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "TZ=Asia/Tokyo node --test \"tests/**/*.test.js\""
+  }
+}
