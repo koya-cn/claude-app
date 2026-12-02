@@ -37,6 +37,19 @@ mod は自動では開きません（`mod.json` の `place` は `none`）。`C:\
 - `keys.json` を一度でも編集すると、以後の Herdr.app の更新で既定のキーが自動では足されなくなります（新しい既定のキーは手で足す必要があります）
 - `keys.json` はこの mod が自動で書き換えることはありません
 
+### サイドバーから開く（任意）
+
+`install.sh` は、左サイドバーに「過去の会話」の 1 行を出す mod `claude-resume-button` も入れます。押すと、専用の Space「過去の会話」へ移って claude-resume を表示します。専用の Space が無ければ、WSL など（この PC 以外）の最初のマシンに作ります。どの Space から押しても同じ場所に開くので、claude-resume のタブがあちこちに増えることはありません。
+
+行はレイアウトに足したときだけ出ます。`install.sh` はレイアウトを書き換えないので、使っているレイアウト（`C:\Users\<ユーザー>\.config\herdr-app\layouts\` の中。例: `main-edited.json`）を開き、`"id": "sidebar"` の `children` で、`"id": "sidebar-footer"` の前に次の 1 項目を足してください。保存するとすぐ出ます。
+
+```json
+{ "id": "claude-resume-button", "type": "block", "content": { "mod": "claude-resume-button" }, "size": { "px": 34 } }
+```
+
+- 同梱のレイアウト（`main.json` など）に足しても、Herdr.app の起動時に元へ戻ります。設定画面でレイアウトを複製した自分のレイアウトに足してください
+- サイドバーの構成が違うレイアウトでは、`sidebar` の中の好きな位置に足してかまいません
+
 ## 使い方
 
 | 操作 | キー・ボタン |

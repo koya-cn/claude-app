@@ -351,6 +351,7 @@ async checkPrStates(exec, statuses, candidates, { caches, refresh = false, nowSe
 画面の文言と集計（同期・純粋）。
 
 - `noticeLines(lines) -> {text, kind}[]`（2026-11-30 追加。spec R10-6）: 上部の帯に出す行。空（null・undefined・空文字）を除き、同じ文言は最初の 1 回だけ残す（順は保つ）。`isUnsupportedNotice` が true の文言は `kind: "info"`、ほかは `"warning"`
+
 | 関数・定数 | 内容 |
 |---|---|
 | `machineName(machine) -> string` | null なら「この PC」、それ以外はそのまま（spec R10-7） |

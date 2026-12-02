@@ -9,23 +9,27 @@ Herdr.app 用の mod `herdr-mod/claude-resume/` を直す・足すときに知�
 
 ```
 herdr-mod/
-  install.sh                Windows 側の mods/claude-resume/ へコピー
+  install.sh                Windows 側の mods/ へ 2 つの mod をコピー（レイアウトは書き換えない）
   package.json              npm test（node:test、TZ=Asia/Tokyo）
   claude-resume/
     mod.json                {"place": "none"}（開くキーは README で案内）
     main.js                 状態・キー操作・読み込み（cx.spawn）
     ui/                     画面ごとの描画（list / search / detail / incomplete / common）
     lib/                    herdr・gpui を import しない純粋な ES モジュール
+  claude-resume-button/     左サイドバーの「過去の会話」の行（押すと claude-resume を開く）
+    mod.json  main.js
+    lib/launcher.js         専用の Space「過去の会話」で開く手順（herdr を import せず、run などを引数で受け取る）
   tests/
     *.test.js               lib のテスト
     helpers/local-exec.js   実際に sh を動かすテスト用 exec
     oracle/py_oracle.py     Python 版の関数を呼び、結果を突き合わせる
     fixtures/               架空のホーム（home-a / home-b / home-empty）と偽の claude
-    check-mod.sh            herdr-app check で mod を 1 回読み込む
+    check-mod.sh            herdr-app check で 2 つの mod を 1 回ずつ読み込む
 ```
 
 - lib のうち、マシンに触る関数は引数で `exec` を受け取る。重い関数はオプションで `pause` を受け取る（ADR 0005）
 - 画面（`main.js`・`ui/`）は自動テストの対象外で、実機で確かめる
+- 開く入口は、`keys.json` のキーと、左サイドバーの行（`claude-resume-button`）。行はレイアウトの `sidebar` に足したときだけ出る（手順は `herdr-mod/README.md`）。行を押すと、専用の Space「過去の会話」（無ければ、この PC 以外の最初のマシンに作る）へ移って claude-resume を表示する。名前を「claude-resume」にしないのは、プロジェクトの無い会話を開くときに本体がその名前の Space を使うため
 
 | lib | 役割 |
 |---|---|
@@ -75,6 +79,7 @@ herdr-mod/
 - WSL 側からファイルを書き換えても、開いているタブや新しいタブが読み込み直さないことがある。Windows 側から日時を更新する（`cmd.exe /c "copy /b main.js +,,"` をそのフォルダで実行）と読み込み直す
 - `tab.new {focus: false}` で作ったタブの mod は、最初に表示されるまで init が走らない
 - ブラウザで URL を開くには `exec("explorer.exe", [url])`（`on` なし）を使う。成功しても終了コードは 1 なので、reject したときだけ失敗とみなす
+- 同梱のレイアウト（`main.json` など）や同梱の mod（タブの「+」メニューの `new-menu` など）に手を入れても、起動時に元へ戻る。自作の部品は、自分のレイアウト（複製したもの）にブロックとして足す
 - `herdr-app check` や Herdr.app の読み込みは、mod のフォルダに `gpui-kit.d.ts`・`jsconfig.json` を書き出す（`gpui-kit.d.ts` は `ui/` などのサブフォルダにも）。リポジトリでは `.gitignore` で除外し、`install.sh` はコピーしない
 
 ## 確かめ方
@@ -109,4 +114,4 @@ sh install.sh            # Windows 側へ入れる。開いているタブは閉
 
 ## Changelog
 
-- 2026-11-30: 初版。`docs/work/herdr-app-resume-mod/` から promote
+- 2026-11-30: 初版。`docs/work/herdr-app-resume-mod/` から promote。左サイドバーから開く行（`claude-resume-button`、`docs/work/herdr-app-resume-launcher/`）を含む
