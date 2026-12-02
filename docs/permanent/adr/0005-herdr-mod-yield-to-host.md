@@ -1,6 +1,6 @@
 # 0005. claude-resume mod の重い処理は lib に「区切り」を渡してホストへ戻し、画面の読み込みに上限時間を設ける
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-20
 - Decider: 開発者（本人）
 
@@ -37,4 +37,4 @@ claude-resume mod の一覧画面を実機で開くと、「読み込み中…�
 
 ## Changelog
 
-- 2026-11-30: 初版（proposed）。作業記録の spike と spec N-7・R10-4 から起こした
+- 2026-11-30: 初版。2026-12-02 に accepted。作業記録の spike と spec N-7・R10-4 から起こした

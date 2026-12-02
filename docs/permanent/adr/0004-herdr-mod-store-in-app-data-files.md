@@ -1,6 +1,6 @@
 # 0004. claude-resume mod の保存は localStorage を使わず appHome 配下の JSON ファイルにする
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-18
 - Decider: 開発者（本人）
 
@@ -35,4 +35,4 @@ Herdr.app の mod には、Web Storage 互換の `localStorage` がある。2026
 
 ## Changelog
 
-- 2026-11-30: 初版（proposed）。作業記録の spike・i7-plan・spec R10-18 から起こした
+- 2026-11-30: 初版。2026-12-02 に accepted。作業記録の spike・i7-plan・spec R10-18 から起こした

@@ -1,6 +1,6 @@
 # 0003. claude-resume mod は別マシンの履歴を exec とマシン側の sh で絞り込んで取得する
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-16（取得方式）、2026-11-20（出力・引数の上限への対応を追加）
 - Decider: 開発者（本人）
 
@@ -51,4 +51,4 @@ mod は Windows 側の Herdr.app の中で動く。別マシンのファイル�
 
 ## Changelog
 
-- 2026-11-30: 初版（proposed）。作業記録 `docs/work/herdr-app-resume-mod/` の spike・spec（N-3・N-4・N-8・R3-5）から起こした
+- 2026-11-30: 初版。2026-12-02 に accepted。作業記録 `docs/work/herdr-app-resume-mod/` の spike・spec（N-3・N-4・N-8・R3-5）から起こした
