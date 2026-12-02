@@ -60,7 +60,7 @@ async function mixedSetup() {
 
 // statuses の順の machineMessage の文言。timeout の文言は local-exec が herdr に合わせて作るもの（cmd は withTimeoutOn が sh にする）
 const MIXED_ERRORS = [
-  "この PC: 未対応",
+  "この PC（Windows）は対象外です（WSL のみ対応）",
   "remote: 接続できません",
   "slow: `herdr.exec`: sh took longer than 1 s on slow and was stopped",
 ];

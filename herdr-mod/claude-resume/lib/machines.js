@@ -18,7 +18,9 @@ export async function probeMachines(exec, machines) {
   );
 }
 
-const STATUS_LABEL = { unsupported: "未対応", unreachable: "接続できません" };
+const STATUS_LABEL = { unreachable: "接続できません" };
+// sh が無いマシンはエラーではなく対象外として知らせる（spec R1-2）。画面は灰色のお知らせにする（R10-6）
+const UNSUPPORTED_SUFFIX = "は対象外です（WSL のみ対応）";
 
 // ok のマシンだけで fn を並行に動かす。1 台の失敗（timeout を含む）は errors に入れ、他の台の結果は返す
 export async function collectFromMachines(statuses, fn) {
@@ -44,9 +46,15 @@ export function machineLabelVisible(statuses) {
 }
 
 export function machineMessage(err) {
+  // 全角の括弧で終わる「この PC（Windows）」の後ろには空白を入れない
+  if (err.status === "unsupported") return `${err.machine == null ? "この PC（Windows）" : `${err.machine} `}${UNSUPPORTED_SUFFIX}`;
   const name = err.machine ?? "この PC";
   const label = STATUS_LABEL[err.status];
   return `${name}: ${label ?? err.message}`;
+}
+
+export function isUnsupportedNotice(text) {
+  return typeof text === "string" && text.endsWith(UNSUPPORTED_SUFFIX);
 }
 
 // 同じ session_id が別のマシンにもありうるので、マシンと組にして区別する

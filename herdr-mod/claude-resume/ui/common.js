@@ -2,6 +2,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { sessionKey } from "../lib/machines.js";
+import { noticeLines } from "../lib/viewtext.js";
 
 // 同梱の workspace-chrome mod のスピナー。読み込み中はネイティブのアニメーションで回す
 const SPINNER = "mods/workspace-chrome/spinner.svg";
@@ -51,8 +52,9 @@ export function placeholder(t, text, { busy = false } = {}) {
 }
 
 // マシンごとのエラーや読み飛ばしの文言を、表示の上部に 1 行ずつ出す（spec R10-6）
+// 上部の帯（spec R10-6）。対象外のマシンは灰色のお知らせ、ほかは赤い警告。同じ文言は 1 回だけ
 export function noticeBand(t, lines) {
-  const shown = lines.filter(Boolean);
+  const shown = noticeLines(lines);
   if (!shown.length) return null;
   return v_flex()
     .flex_none()
@@ -62,7 +64,15 @@ export function noticeBand(t, lines) {
     .border_b(1)
     .border_color(t.border)
     .bg(t.surface)
-    .children(shown.map((text) => div().text_size(11.5).text_color(t.blocked).truncate().child(`⚠ ${text}`)));
+    .children(
+      shown.map(({ text, kind }) =>
+        div()
+          .text_size(11.5)
+          .text_color(kind === "info" ? t.muted : t.blocked)
+          .truncate()
+          .child(kind === "info" ? text : `⚠ ${text}`),
+      ),
+    );
 }
 
 // 左の絞り込みの 1 項目

@@ -113,7 +113,8 @@ toPacer(x) -> pace
 | `async probeMachines(exec, machines) -> {name, status}[]` | `machines` は herdr `machines()` の形。各マシンで `sh -c 'printf ok'` を実行する。成功すれば `"ok"`、`program not found` なら `"unsupported"`、それ以外の reject なら `"unreachable"`。返す配列は入力の順を保つ |
 | `async collectFromMachines(statuses, fn) -> {results: {machine, value}[], errors: {machine, status, message}[]}` | `status=="ok"` のマシンだけ `fn(machine)` を呼ぶ。マシンごとに例外を受け止める。`unsupported`/`unreachable` のマシンも errors に入れる。`fn` が投げた例外（timeout を含む）は `status: "error"`、`message` は例外の message |
 | `machineLabelVisible(statuses) -> boolean` | `ok` が 2 台以上なら true |
-| `machineMessage(err) -> string` | `"<名前>: 未対応"` / `"<名前>: 接続できません"` / `"<名前>: <message>"`。名前が null なら `"この PC"` |
+| `machineMessage(err) -> string` | unsupported: `"<名前> は対象外です（WSL のみ対応）"`（名前が null なら `"この PC（Windows）"`）。unreachable: `"<名前>: 接続できません"`。それ以外: `"<名前>: <message>"`（名前が null なら `"この PC"`） |
+| `isUnsupportedNotice(text) -> boolean` | `machineMessage` が unsupported のときに作る文言かどうか |
 | `sessionKey(machine, sessionId) -> string` | `${machine ?? ""}\t${sessionId}` |
 
 ### lib/sessions.js
@@ -348,6 +349,7 @@ async checkPrStates(exec, statuses, candidates, { caches, refresh = false, nowSe
 
 画面の文言と集計（同期・純粋）。
 
+- `noticeLines(lines) -> {text, kind}[]`（2026-11-30 追加。spec R10-6）: 上部の帯に出す行。空（null・undefined・空文字）を除き、同じ文言は最初の 1 回だけ残す（順は保つ）。`isUnsupportedNotice` が true の文言は `kind: "info"`、ほかは `"warning"`
 | 関数・定数 | 内容 |
 |---|---|
 | `machineName(machine) -> string` | null なら「この PC」、それ以外はそのまま（spec R10-7） |

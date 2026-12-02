@@ -447,7 +447,7 @@ test("[R9-2] nosh・unreachable のマシンの候補は判定せず、gh の有
   const r = await checkPrStates(rec.exec, statuses, cands, { caches: {}, nowSec: NOW });
 
   // errors は候補の順ではなく statuses の順
-  assert.deepEqual(r.errors, ["nosh-m: 未対応", "down: 接続できません"]);
+  assert.deepEqual(r.errors, ["nosh-m は対象外です（WSL のみ対応）", "down: 接続できません"]);
   assert.deepEqual(Object.keys(r.items), [keyOf(null, s.sid)]);
   assert.deepEqual(Object.keys(r.updates), [""]);
   assert.deepEqual(rec.calls.filter((c) => ["nosh-m", "down", "idle"].includes(c.opts.on)), []);

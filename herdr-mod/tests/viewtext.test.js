@@ -350,3 +350,22 @@ test("[R10-12] staleProjectsText: 重複を除いた後で数える", async () =
   const stale = names.map((p, i) => cand(String(i), p));
   assert.equal(staleProjectsText(stale), "p1 / p2 / p3 / p4 / p5 / p6");
 });
+
+test("[R10-6] noticeLines: 空を除き、同じ文言は最初の 1 回だけ残し、対象外の文言は info・ほかは warning", async () => {
+  const { noticeLines } = await importLib("viewtext");
+  const { machineMessage } = await importLib("machines");
+  const unsupported = machineMessage({ machine: null, status: "unsupported", message: "" });
+  const unreachable = machineMessage({ machine: "wsl", status: "unreachable", message: "" });
+  const lines = [null, unsupported, "", "読み込みに失敗しました: x", undefined, unreachable, unsupported, "読み込みに失敗しました: x"];
+  assert.deepEqual(noticeLines(lines), [
+    { text: unsupported, kind: "info" },
+    { text: "読み込みに失敗しました: x", kind: "warning" },
+    { text: unreachable, kind: "warning" },
+  ]);
+});
+
+test("[R10-6] noticeLines: 何も無ければ空の配列", async () => {
+  const { noticeLines } = await importLib("viewtext");
+  assert.deepEqual(noticeLines([]), []);
+  assert.deepEqual(noticeLines([null, "", undefined]), []);
+});

@@ -1,5 +1,5 @@
 // 画面の文言と集計（同期・純粋。spec 4.10）。文言は Python 版 UI（claude-resume.py）に合わせる。
-import { sessionKey } from "./machines.js";
+import { isUnsupportedNotice, sessionKey } from "./machines.js";
 
 export const PARTIAL_TEXT = "一部の行を読み込めませんでした";
 export const SEARCH_PARTIAL_TEXT = "一致が多いため一部のみ表示しています";
@@ -85,4 +85,16 @@ export function staleProjectsText(stale) {
   const names = [...new Set(stale.map((c) => c.project_name))];
   const head = names.slice(0, STALE_PROJECTS_MAX).join(" / ");
   return names.length > STALE_PROJECTS_MAX ? `${head} …` : head;
+}
+
+// 上部の帯に出す行（spec R10-6）。空を除き、同じ文言は最初の 1 回だけ残す。対象外のマシンはお知らせ、ほかは警告
+export function noticeLines(lines) {
+  const seen = new Set();
+  const out = [];
+  for (const text of lines) {
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    out.push({ text, kind: isUnsupportedNotice(text) ? "info" : "warning" });
+  }
+  return out;
 }

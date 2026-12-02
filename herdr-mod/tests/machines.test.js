@@ -62,7 +62,7 @@ test("[T1] collectFromMachines: 未対応・接続できないマシンは error
   const remote = byMachine(errors, "remote");
   assert.equal(local.status, "unsupported");
   assert.equal(remote.status, "unreachable");
-  assert.equal(machineMessage(local), "この PC: 未対応");
+  assert.equal(machineMessage(local), "この PC（Windows）は対象外です（WSL のみ対応）");
   assert.equal(machineMessage(remote), "remote: 接続できません");
 });
 
@@ -85,10 +85,10 @@ test("[T1] collectFromMachines: ok 以外のマシンでは fn を呼ばない",
   assert.deepEqual(errors.map((e) => [e.machine, e.status]).sort(), [["remote", "unreachable"], [null, "unsupported"]].sort());
 });
 
-test("[T1] machineMessage: マシン名が null なら「この PC」、名前があればその名前を前に付ける", async () => {
+test("[T1・R1-2] machineMessage: マシン名が null なら「この PC」、名前があればその名前を前に付ける。対象外は「WSL のみ対応」と添える", async () => {
   const { machineMessage } = await importLib("machines");
-  assert.equal(machineMessage({ machine: null, status: "unsupported", message: "x" }), "この PC: 未対応");
-  assert.equal(machineMessage({ machine: "mac", status: "unsupported", message: "x" }), "mac: 未対応");
+  assert.equal(machineMessage({ machine: null, status: "unsupported", message: "x" }), "この PC（Windows）は対象外です（WSL のみ対応）");
+  assert.equal(machineMessage({ machine: "mac", status: "unsupported", message: "x" }), "mac は対象外です（WSL のみ対応）");
   assert.equal(machineMessage({ machine: null, status: "unreachable", message: "x" }), "この PC: 接続できません");
   assert.equal(machineMessage({ machine: "wsl", status: "unreachable", message: "x" }), "wsl: 接続できません");
 });
@@ -209,4 +209,15 @@ test("[T5] collectFromMachines: fn が例外を投げたマシンだけが error
   assert.equal(errors[0].machine, "wsl");
   assert.equal(errors[0].message, "boom");
   assert.equal(machineMessage(errors[0]), "wsl: boom");
+});
+
+test("[R1-2・R10-6] isUnsupportedNotice: machineMessage が対象外のときに作る文言だけ true", async () => {
+  const { isUnsupportedNotice, machineMessage } = await importLib("machines");
+  assert.equal(isUnsupportedNotice(machineMessage({ machine: null, status: "unsupported", message: "" })), true);
+  assert.equal(isUnsupportedNotice(machineMessage({ machine: "mac", status: "unsupported", message: "" })), true);
+  assert.equal(isUnsupportedNotice(machineMessage({ machine: "wsl", status: "unreachable", message: "" })), false);
+  assert.equal(isUnsupportedNotice(machineMessage({ machine: "wsl", status: "error", message: "timeout" })), false);
+  assert.equal(isUnsupportedNotice("wsl: gh が見つからないため確認できません"), false);
+  assert.equal(isUnsupportedNotice(""), false);
+  assert.equal(isUnsupportedNotice(null), false);
 });
