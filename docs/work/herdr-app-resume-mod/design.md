@@ -165,7 +165,7 @@ toPacer(x) -> pace
 | `isValidSessionId(sid) -> boolean` | `^[A-Za-z0-9_-]{1,128}$` |
 | `resumeCommand(project, sid) -> string` | `sid` が `isValidSessionId` に合わなければ `Error("invalid session_id")` を throw する（spec 差分 6。コピーした文字列をそのままシェルに貼っても、session_id の部分が別のコマンドにならないようにする）。project が空か `"(Global/No Directory)"` なら `claude --resume <sid>`。それ以外は `cd <quoted project> && claude --resume <sid>`。クォートは POSIX 方式で、`^[A-Za-z0-9_@%+=:,./-]+$` に合えばそのまま（Python の `shlex.quote` と同じ安全文字。`~` は含めない）、合わなければ `'...'` で囲み、`'` は `'\''` にする |
 | `spaceNameFor(project) -> string` | 末尾の `/` を落とした basename。空か `"(Global/No Directory)"` なら `"claude-resume"` |
-| `openSession(run, getSpaces, {machine, project, sessionId}) -> void` | 下記の手順。`sessionId` が不正なら、`run` を呼ばずに `Error("invalid session_id")` を throw する |
+| `openSession(run, getSpaces, {machine, project, sessionId}, {wait?, attempts = 20}) -> void` | 下記の手順。`sessionId` が不正なら、`run` を呼ばずに `Error("invalid session_id")` を throw する。`wait` は探し直しの間に待つ関数（mod では `cx.timer.after(100)` を待つ） |
 
 `openSession` の手順:
 
@@ -176,6 +176,7 @@ toPacer(x) -> pace
 3. 無かった場合:
    - `run("space.new", {name, tab: sid.slice(0, 8), machine, folder?, argv})`
    - そのあと `getSpaces()` を呼び直し、呼ぶ前に無かった同名・同マシンの Space の id で `run("space.select", {id})`
+   - 見つからなければ `wait()` を待ってから探し直す。`getSpaces()` は合わせて最大 `attempts` 回（呼ぶ前の 1 回を除く）。それでも見つからなければ、`space.select` を呼ばずに正常に終える（2026-11-30、spec R5-2。`wait` が無ければ待たずに探し直す）
 4. `folder` は project が空か `"(Global/No Directory)"` のときは付けない
 5. `space.new` の `machine` は、`machine` が null（この PC）のときは `""`（空文字）を渡す。省くと、mod から呼んだときは表示中の Space のマシンに作られる（spike 2026-11-18、spec R5-2）。`getSpaces()` が返す Space の `machine` は、この PC なら null のまま
 6. `tab.select` は呼ばない。`tab.new` は作ったタブに表示が切り替わる（2026-11-11 の CLI での実測と、2026-11-18 の mod の `run()` での実測）。`openSession` は async で実装してよい
@@ -422,7 +423,7 @@ hasPython() -> boolean                            // 無ければ対照テスト
   - トリアージを保存するときの `signature` は、実行に使った候補の `incompleteSignature`
   - PR の確認結果は、`updates` をマシンごとに `store.mergePrCache` へ渡す
 - 例外の受け止め（どれも画面を止めず、文言を出して状態を変えない）
-  - `openSession` / `resumeCommand` の `invalid session_id` と `created space not found`: 「Herdr.appで開けませんでした: <message>」
+  - `openSession` / `resumeCommand` の `invalid session_id`: 「Herdr.appで開けませんでした: <message>」（`created space not found` は 2026-11-30 に投げないことにした）
   - `queue.markDone` の reject、`markMany` の `failed`: 候補を残し、理由を出す（spec E-3）
   - `store` の書き込みの reject: 通知を出す。画面の表示はそのまま
   - `exec("explorer.exe", [url])` の reject: URL をコピーして通知（spec R10-10）

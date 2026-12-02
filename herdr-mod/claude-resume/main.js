@@ -36,6 +36,8 @@ const TRIAGE_MAX_SEC = 600;
 const NO_CLAUDE_MACHINE = "claude が使えるマシンがありません";
 // PR の確認の上限時間。候補ごとに会話を読み、gh を呼ぶので、読み込みより長く待つ
 const PR_TIMEOUT_MS = 300_000;
+// 新しく作った Space が spaces() に現れるのを待つ間隔（spec R5-2）
+const SPACE_WAIT_MS = 100;
 
 // 区切り（spec N-7）。cx.timer.after(0) を待つとホストへ戻る。`await Promise.resolve()` では戻らない
 const pauseWith = (cx) => () => new Promise((resolve) => cx.timer.after(0, resolve));
@@ -589,13 +591,15 @@ export default class ClaudeResume extends View {
   // ---- 開く・コピー（spec R5） ----
 
   openInHerdr(session, cx) {
-    cx.spawn(async () => {
+    cx.spawn(async (cx) => {
       try {
+        // WSL などの新しい Space は spaces() に現れるまで時間がかかるので、待ちながら探し直す（spec R5-2）
+        const wait = () => new Promise((resolve) => cx.timer.after(SPACE_WAIT_MS, resolve));
         await openSession(run, async () => spaces(), {
           machine: session.machine ?? null,
           project: session.project,
           sessionId: session.session_id,
-        });
+        }, { wait });
       } catch (e) {
         notify({ title: "Herdr.appで開けませんでした", body: errText(e), level: "error" });
       }

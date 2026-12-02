@@ -70,7 +70,9 @@ herdr-mod/
 - `localStorage` はタブごとに分かれ、`await` の後で別の mod の保存先に書き込まれることがある。使わない（ADR 0004）
 - `fs/promises` のパスは `~` が展開されない。`appHome()` を頭に付ける
 - `space.new` で `machine` を省くと、表示中の Space のマシンに作られる。この PC に作るには `machine: ""` を渡す
-- `run(...)` は同期で `null` を返す（id は返らない）。作った Space は、`await` を 1 回挟んでから `spaces()` で探す
+- `run(...)` は同期で `null` を返す（id は返らない）。作った Space は `spaces()` から探し直す。この PC の Space は `await` を 1 回挟めば見えるが、WSL などの Space は現れるまで時間がかかるので、`cx.timer.after` で待ちながら何度か探す（2026-11-30 実機）
+- `space.new` は、シェルのタブを 1 つ持つ Space を作る。mod のタブだけにしたいときは、`tab.new {space, mod}` で足してから最初のタブを `tab.close {id, confirmed: true}` で閉じる
+- WSL 側からファイルを書き換えても、開いているタブや新しいタブが読み込み直さないことがある。Windows 側から日時を更新する（`cmd.exe /c "copy /b main.js +,,"` をそのフォルダで実行）と読み込み直す
 - `tab.new {focus: false}` で作ったタブの mod は、最初に表示されるまで init が走らない
 - ブラウザで URL を開くには `exec("explorer.exe", [url])`（`on` なし）を使う。成功しても終了コードは 1 なので、reject したときだけ失敗とみなす
 - `herdr-app check` や Herdr.app の読み込みは、mod のフォルダに `gpui-kit.d.ts`・`jsconfig.json` を書き出す（`gpui-kit.d.ts` は `ui/` などのサブフォルダにも）。リポジトリでは `.gitignore` で除外し、`install.sh` はコピーしない

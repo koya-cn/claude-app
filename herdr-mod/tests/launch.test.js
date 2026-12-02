@@ -26,26 +26,42 @@ function space(id, name, machine, extra = {}) {
  * - space.new の machine は実機（spike 2026-11-18）と同じに扱う: "" はこの PC（null）、
  *   省くと表示中の Space のマシン（focusedMachine）に作られる
  */
-function fakeHerdr(initialSpaces, { newSpaceId = "space-new", focusedMachine = "wsl" } = {}) {
+function fakeHerdr(initialSpaces, { newSpaceId = "space-new", focusedMachine = "wsl", appearAfter = 0, neverAppear = false } = {}) {
+  // appearAfter: space.new のあと、その回数だけ getSpaces が呼ばれるまで新しい Space を一覧に出さない。
+  // WSL の Space は作ってから spaces() に現れるまで時間がかかる（2026-11-30 実機、spec R5-2）。neverAppear なら出さない
   const h = {
     spaces: initialSpaces.map((s) => ({ ...s })),
     calls: [],
     getSpacesCount: 0,
+    waits: 0,
+    pending: null,
     run(command, args) {
       h.calls.push([command, structuredClone(args)]);
       if (command === "space.new") {
         const created = args.machine === undefined ? focusedMachine : args.machine === "" ? null : args.machine;
-        h.spaces = [space(newSpaceId, args.name, created, { folder: args.folder ?? "" }), ...h.spaces];
+        h.pending = { left: appearAfter, space: space(newSpaceId, args.name, created, { folder: args.folder ?? "" }) };
       }
       return null;
     },
     getSpaces() {
       h.getSpacesCount++;
+      if (h.pending && !neverAppear) {
+        if (h.pending.left <= 0) {
+          h.spaces = [h.pending.space, ...h.spaces];
+          h.pending = null;
+        } else {
+          h.pending.left--;
+        }
+      }
       return h.spaces.map((s) => ({ ...s }));
+    },
+    async wait() {
+      h.waits++;
     },
   };
   h.run = h.run.bind(h);
   h.getSpaces = h.getSpaces.bind(h);
+  h.wait = h.wait.bind(h);
   return h;
 }
 
@@ -188,6 +204,26 @@ test("[T28] 新規のときは space.new のあと、spaces() から探し直し
   ]);
   // 呼ぶ前の一覧と、space.new のあとの一覧の 2 回以上
   assert.ok(h.getSpacesCount >= 2, `getSpaces の呼び出し回数: ${h.getSpacesCount}`);
+});
+
+test("[R5-2] 新しい Space が遅れて現れても、待ちながら探し直してその Space を選ぶ", async () => {
+  const { openSession } = await importLib("launch");
+  const h = fakeHerdr([space("s-other", "sample-app", "wsl")], { newSpaceId: "s-created", appearAfter: 2 });
+  await openSession(h.run, h.getSpaces, { machine: "wsl", project: PROJECTS.DEMO, sessionId: SID_DEMO }, { wait: h.wait });
+  assert.deepEqual(h.calls, [
+    ["space.new", { name: "demo-repo", tab: TAB, machine: "wsl", folder: PROJECTS.DEMO, argv: ARGV }],
+    ["space.select", { id: "s-created" }],
+  ]);
+  assert.equal(h.waits, 2);
+});
+
+test("[R5-2] 新しい Space が決めた回数探しても現れなければ、エラーにせず space.select も呼ばない", async () => {
+  const { openSession } = await importLib("launch");
+  const h = fakeHerdr([], { neverAppear: true });
+  await openSession(h.run, h.getSpaces, { machine: "wsl", project: PROJECTS.DEMO, sessionId: SID_DEMO }, { wait: h.wait, attempts: 3 });
+  assert.deepEqual(h.calls.map(([c]) => c), ["space.new"]);
+  assert.equal(h.getSpacesCount, 4, "呼ぶ前の 1 回と、探し直しの 3 回");
+  assert.equal(h.waits, 2, "探し直しの間だけ待つ");
 });
 
 // ─── 29. プロジェクトが無いとき ───

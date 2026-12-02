@@ -36,7 +36,7 @@ export function spaceNameFor(project) {
 
 const sameMachine = (a, b) => (a ?? null) === (b ?? null);
 
-export async function openSession(run, getSpaces, { machine, project, sessionId }) {
+export async function openSession(run, getSpaces, { machine, project, sessionId }, { wait, attempts = 20 } = {}) {
   if (!isValidSessionId(sessionId)) throw new Error("invalid session_id");
   const name = spaceNameFor(project);
   const tab = sessionId.slice(0, 8);
@@ -53,10 +53,20 @@ export async function openSession(run, getSpaces, { machine, project, sessionId 
 
   // この PC は空文字で指定する。省くと mod からは表示中の Space のマシンに作られる（spike 2026-11-18）
   await run("space.new", { name, tab, machine: machine ?? "", ...folder, argv });
-  // 呼ぶ前に無かった同名・同マシンの Space が、いま作った Space
+  // 呼ぶ前に無かった同名・同マシンの Space が、いま作った Space。
+  // WSL などの Space は spaces() に現れるまで時間がかかるので、待ちながら探し直す（spec R5-2、2026-11-30 実機）。
+  // 見つからなくても space.new が作った Space を表示するので、エラーにはしない
   const knownIds = new Set(before.map((s) => s.id));
-  const after = await getSpaces();
-  const created = after.find((s) => !knownIds.has(s.id) && s.name === name && sameMachine(s.machine, machine));
-  if (!created) throw new Error("created space not found");
-  await run("space.select", { id: created.id });
+  const created = await findCreated(getSpaces, (s) => !knownIds.has(s.id) && s.name === name && sameMachine(s.machine, machine), { wait, attempts });
+  if (created) await run("space.select", { id: created.id });
+}
+
+// getSpaces() を最大 attempts 回呼び、match に合う最初の Space を返す。呼ぶ間に wait() を待つ。見つからなければ null
+export async function findCreated(getSpaces, match, { wait, attempts = 20 } = {}) {
+  for (let i = 0; i < attempts; i++) {
+    const found = (await getSpaces()).find(match);
+    if (found) return found;
+    if (i < attempts - 1) await wait?.();
+  }
+  return null;
 }
