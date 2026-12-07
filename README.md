@@ -5,5 +5,6 @@ Claude用の自作App
 
 | ツール | 説明 |
 |--------|------|
-| [claude-resume](claude-resume/README.md) | Claude CLIの過去セッションをキーワード検索し、作業を再開するツール |
 | [statusline](statusline/README.md) | ステータスラインにプロジェクト名・gitブランチを表示するスクリプト |
+
+claude-resume（過去セッションの検索・再開）は廃止し、Herdr.app の mod として [cn-org/herdr](https://github.com/cn-org/herdr) へ移しました（2026-12-07）。
